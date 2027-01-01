@@ -125,7 +125,7 @@ fn generate_preview(branch: &str, path: &str) -> Result<String> {
                 .single()
                 .unwrap_or_else(Local::now);
             let relative = format_relative_time(&dt);
-            let summary = commit.summary().unwrap_or("No message");
+            let summary = commit.summary().ok().flatten().unwrap_or("No message");
             output.push_str(&format!("🕐 Last commit: {relative}: {summary}\n\n"));
         }
 
@@ -180,7 +180,7 @@ fn generate_preview(branch: &str, path: &str) -> Result<String> {
             for oid in revwalk.take(10).flatten() {
                 if let Ok(commit) = repo.find_commit(oid) {
                     let id_str = &oid.to_string()[..7];
-                    let summary = commit.summary().unwrap_or("No message");
+                    let summary = commit.summary().ok().flatten().unwrap_or("No message");
                     output.push_str(&format!("  {id_str} {summary}\n"));
                 }
             }
@@ -349,7 +349,7 @@ fn collect_worktrees() -> Result<Vec<(String, String)>> {
 
     // Add the main repository
     if let Ok(head) = main_repo.head()
-        && let Some(name) = head.shorthand()
+        && let Ok(name) = head.shorthand()
     {
         let path = main_repo_path.to_string_lossy().to_string();
         worktrees.push((name.to_string(), path));
@@ -375,7 +375,7 @@ fn collect_worktrees() -> Result<Vec<(String, String)>> {
                     // Open the worktree to get its branch
                     if let Ok(wt_repo) = Repository::open(worktree_path)
                         && let Ok(head) = wt_repo.head()
-                        && let Some(branch_name) = head.shorthand()
+                        && let Ok(branch_name) = head.shorthand()
                     {
                         worktrees.push((branch_name.to_string(), worktree_path.to_string()));
                     }
